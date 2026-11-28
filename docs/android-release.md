@@ -1,6 +1,50 @@
 # Releasing SafePath for Android
 
-Read the first section before choosing a wrapper: it decides whether SOS push still works.
+## A debug APK already exists — read this part first
+
+`SafePath-0.1.0-debug.apk` in the repository root is a real, installable build (package `app.safepath.mobile`,
+versionName `0.1.0`, target SDK 36, signed with the standard Android debug key). It is the Capacitor wrapper,
+which means:
+
+- **SMS, the share link, accounts, routes and linked contacts all work.**
+- **Web Push does not.** The Android WebView has no Push API, so the in-app "notify my contacts" channel is
+  dead in this build; the SMS channel and the share link still reach a contact. Only a PWA or a TWA keeps push.
+- **The API origin is baked in:** `http://192.168.0.101:4000`, this machine's Wi-Fi address. The phone must be
+  on the same Wi-Fi, and the API must be running (`npm run start:api`). On the phone the app shows an error
+  instead of silently pretending, if it cannot reach the API.
+
+Install it over USB (Developer options → USB debugging on):
+
+```bash
+"$LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe" install -r SafePath-0.1.0-debug.apk
+```
+
+Or copy the file to the phone and open it, allowing "install unknown apps" for that file manager.
+
+### Rebuild after the Wi-Fi address or API origin changes
+
+The API base is compiled into the JS bundle, so a different address needs a rebuild, not a setting:
+
+```bash
+export JAVA_HOME="$LOCALAPPDATA/SafePathBuild/jdk21"
+export ANDROID_HOME="$LOCALAPPDATA/Android/Sdk"
+export VITE_API_BASE="http://<this-machine-wifi-ip>:4000"
+npm run build:web && (cd apps/web && npx cap copy android)
+(cd apps/web/android && ./gradlew assembleDebug)
+# → apps/web/android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+`docs/` also records the toolchain this used: Temurin JDK 21 in `%LOCALAPPDATA%\SafePathBuild\jdk21` and the
+Android SDK (platform 36, build-tools 36.0.0, platform-tools) in `%LOCALAPPDATA%\Android\Sdk`.
+
+### Why this is not yet a release build
+
+A release APK needs an upload keystore outside the repository, a version code strategy, and — for push — a
+hosted HTTPS origin plus a TWA wrapper (the sections below). A debug APK is for testing on your own phone.
+
+## Choosing a wrapper
+
+Read this section before choosing a wrapper: it decides whether SOS push still works.
 
 ## The wrapper decides whether push exists
 
@@ -52,17 +96,20 @@ certificate:
 Without that file Chrome shows a URL bar and the TWA is unverified. `bubblewrap build` needs a JDK (17+) and the
 Android SDK; it downloads Gradle on first run.
 
-## Option B — Capacitor (offline shell, no push)
+## Option B — Capacitor (offline shell, no push) — this is what the current APK uses
+
+Already wired in `apps/web/capacitor.config.ts` (`appId app.safepath.mobile`, `webDir dist`, `androidScheme http`
+so the WebView can call a plain-HTTP LAN API, and `usesCleartextTraffic` in the manifest for the same reason).
+Rebuild with:
 
 ```bash
-npm i -w apps/web @capacitor/core @capacitor/android
-npm i -D -w apps/web @capacitor/cli
-cd apps/web && npx cap init SafePath app.safepath.mobile --web-dir dist
-npx cap add android
 VITE_API_BASE=https://api.example.com npm run build:web   # bake the API origin into the bundle
-npx cap copy android
+cd apps/web && npx cap copy android
 cd android && ./gradlew assembleDebug                      # app/build/outputs/apk/debug/
 ```
+
+The API allows the WebView's `http://localhost` origin through CORS; additional origins go in
+`CORS_ALLOWED_ORIGINS`.
 
 Debug builds are for testing only. A release build needs an upload keystore kept outside this repository:
 

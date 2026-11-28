@@ -393,7 +393,8 @@ Copy `.env.example` to `.env` (never commit it). Every variable has a working de
 | `ORS_API_KEY` | empty | Routing (Step 3) — get a free key at openrouteservice.org |
 | `VITE_TILE_URL` | OSM raster tiles | Web basemap (use a provider with an agreement for traffic) |
 | `PHOTON_ENDPOINT` | `https://photon.komoot.io/api` | Address-search provider behind `/api/geocode` |
-| `VITE_API_BASE` | empty (same origin) | Only when the web app is served from a different origin |
+| `VITE_API_BASE` | empty (same origin) | Only when the web app is served from a different origin; baked into the Android build′s bundle |
+| `CORS_ALLOWED_ORIGINS` | empty (localhost origins already allowed) | Extra browser origins that may call the API, needed only for the Android WebView build |
 | `SAFEPATH_PUBLIC_URL` | request host | Public web origin used in alert/share links |
 | `AUTH_PEPPER` | random per boot | HMAC pepper for sign-in codes (set it, or codes die on restart) |
 | `SAFEPATH_DEV_CODES` | `true` outside production | Echo sign-in codes in API responses |

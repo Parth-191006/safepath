@@ -11,6 +11,7 @@ import { SqliteSegmentRepository, toSegmentFeatures } from './db/segments';
 import { createGeocodeHandler } from './geocode';
 import { createRoutesHandler } from './routing/handler';
 import { createContactRouter } from './contacts/router';
+import { createReportsRouter } from './reports/router';
 import { createNotifierFromEnv, type AlertNotifier } from './sos/notifier';
 import { createPushSenderFromEnv, type PushSender } from './sos/push';
 import { createSosRouter, limitsFromEnv, type SosRouterDependencies } from './sos/router';
@@ -45,6 +46,45 @@ const DEFAULT_LIMIT = 500;
 const MAX_LIMIT = 5000;
 
 /**
+ * Origins allowed to call this API from a browser context other than its own.
+ *
+ * The web app is served same-origin behind a proxy, so it needs none of this. The
+ * Android build runs inside a WebView, where `http://localhost` is the app's own
+ * origin and every API call is cross-origin. Nothing here relaxes authentication:
+ * there are no cookies and no ambient credentials, only explicit bearer/device
+ * headers the caller must already hold. Unlisted origins get no CORS header and
+ * are therefore unreadable to their scripts, as before.
+ */
+function allowedOrigins(env: NodeJS.ProcessEnv = process.env): Set<string> {
+  const configured = (env.CORS_ALLOWED_ORIGINS ?? '')
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/$/, ''))
+    .filter((origin) => origin.length > 0);
+  const defaults = ['http://localhost', 'https://localhost', 'http://localhost:5173', 'http://127.0.0.1:5173'];
+  return new Set([...defaults, ...configured]);
+}
+
+function applyCors(app: express.Express, origins: Set<string>): void {
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const origin = req.headers.origin;
+    if (typeof origin === 'string' && origins.has(origin.replace(/\/$/, ''))) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE,OPTIONS');
+      // Headers are echoed wholesale: callers send device/bearer tokens, not cookies,
+      // so there is no credentialed request that a wildcard could over-share.
+      res.setHeader('Access-Control-Allow-Headers', '*');
+      res.setHeader('Access-Control-Max-Age', '600');
+      res.setHeader('Vary', 'Origin');
+    }
+    if (req.method === 'OPTIONS') {
+      res.status(204).end();
+      return;
+    }
+    next();
+  });
+}
+
+/**
  * Builds the Express app without listening, so tests can drive it directly.
  * Only read endpoints exist in this step; routes, auth, SOS and reports come next.
  */
@@ -69,6 +109,7 @@ export function createApp({
 
   const app = express();
   app.disable('x-powered-by');
+  applyCors(app, allowedOrigins());
   app.use(express.json({ limit: '64kb' }));
 
   app.get('/api/health', (_req: Request, res: Response) => {
@@ -167,6 +208,9 @@ export function createApp({
 
   // Carrier delivery callbacks, verified against the Twilio auth token.
   app.use('/api', createTwilioWebhookRouter({ db }));
+
+  // Crowdsourced reports — the one feature stored in Prisma Postgres.
+  app.use('/api', createReportsRouter({ city, now }));
 
   app.use((_req: Request, res: Response) => {
     res.status(404).json({ error: 'not_found' });

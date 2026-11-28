@@ -10,6 +10,7 @@
     "preview": "vite preview --port 4173"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.6.3",
     "@types/geojson": "^7946.0.16",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
@@ -17,6 +18,8 @@
     "vite": "^8.3.8"
   },
   "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
     "maplibre-gl": "^6.18.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

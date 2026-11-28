@@ -35,8 +35,10 @@ npm run pilot:check      # 11 live checks, 0 failures, 2 skipped (need a human/d
 
 ## Known gaps
 
-- No APK yet: there is no Android toolchain on the build machine and no public HTTPS origin for the web app
-  and API. `docs/android-release.md` has the path (TWA recommended, because a Capacitor WebView would lose push).
+- The APK is a **debug Capacitor build** (`SafePath-0.1.0-debug.apk`): installable today, but the LAN API origin
+  (`http://192.168.0.101:4000`) is compiled in, so the phone must share this machine's Wi-Fi, and Web Push does
+  not work inside an Android WebView. A signed build with push needs a public HTTPS origin and a TWA — see
+  `docs/android-release.md`.
 - SMS and carrier callbacks are implemented and unit-tested but have never run against the live provider.
 - The OS-level push notification has not been observed on a phone; the transport up to the push service is
   proven with real FCM delivery to Chrome.

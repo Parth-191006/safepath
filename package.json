@@ -21,14 +21,19 @@
     "build:web": "npm run build -w @safepath/web",
     "start:api": "tsx apps/api/src/index.ts",
     "migrate": "tsx apps/api/src/db/migrateCli.ts",
+    "migrate:postgres": "node --env-file=.env scripts/db-migrate.mjs",
     "ingest": "tsx apps/api/src/ingest/run.ts",
     "ingest:incidents": "tsx apps/api/src/ingest/incidentsRun.ts",
     "twilio:test": "tsx scripts/twilioTest.ts",
     "pilot:check": "tsx scripts/pilotCheck.ts",
     "release:check": "npm run typecheck && npm test && npm run build:web && npm run pilot:check"
   },
+  "dependencies": {
+    "pg": "8.23.1"
+  },
   "devDependencies": {
     "@types/node": "^26.6.6",
+    "@types/pg": "8.20.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0"
