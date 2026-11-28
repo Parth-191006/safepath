@@ -19,6 +19,7 @@
     "dev:api": "tsx watch apps/api/src/index.ts",
     "dev:web": "npm run dev -w @safepath/web",
     "build:web": "npm run build -w @safepath/web",
+    "android:apk": "node scripts/androidApk.mjs",
     "start:api": "tsx apps/api/src/index.ts",
     "migrate": "tsx apps/api/src/db/migrateCli.ts",
     "migrate:postgres": "node --env-file=.env scripts/db-migrate.mjs",

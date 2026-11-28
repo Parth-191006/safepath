@@ -23,7 +23,20 @@ Or copy the file to the phone and open it, allowing "install unknown apps" for t
 
 ### Rebuild after the Wi-Fi address or API origin changes
 
-The API base is compiled into the JS bundle, so a different address needs a rebuild, not a setting:
+The API base is compiled into the JS bundle, so a different address needs a rebuild, not a setting. One
+command does the whole thing:
+
+```bash
+npm run android:apk -- http://<this-machine-wifi-ip>:4000
+```
+
+It builds the web bundle with that origin compiled in, checks the origin really landed in the bundle, copies it
+into the Android project, runs Gradle and writes `SafePath-<versionName>-debug.apk` to the repository root. It
+refuses to build without an origin: `npm run android:apk` alone exits 1 with the usage line rather than shipping
+an APK that cannot reach the API. `VITE_API_BASE` is accepted as an alternative way to pass it. JDK and SDK are
+taken from `JAVA_HOME` / `ANDROID_HOME`, falling back to the paths below.
+
+Raw steps, if you need them:
 
 ```bash
 export JAVA_HOME="$LOCALAPPDATA/SafePathBuild/jdk21"
