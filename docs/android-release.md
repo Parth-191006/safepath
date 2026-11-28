@@ -13,6 +13,11 @@ which means:
   on the same Wi-Fi, and the API must be running (`npm run start:api`). On the phone the app shows an error
   instead of silently pretending, if it cannot reach the API.
 
+**Download it from GitHub:** `https://github.com/Parth-191006/safepath/releases/latest` — the APK is attached to the
+release, not committed to the repository (`*.apk` is gitignored on purpose; a 4.6 MB binary on every rebuild
+would bloat the history). The repository is private, so open that link signed in to GitHub, then tap the asset
+and allow "install unknown apps" for the browser.
+
 Install it over USB (Developer options → USB debugging on):
 
 ```bash
