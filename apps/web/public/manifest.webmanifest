@@ -1,0 +1,19 @@
+{
+  "name": "SafePath",
+  "short_name": "SafePath",
+  "description": "Safety-ranked walking routes for women travelling alone. Pilot: Nashik.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1220",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+.share-page {
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
+  background: #0b1220;
+}
+
+.share-card {
+  width: 100%;
+  max-width: 460px;
+  padding: 24px 20px;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 20px 50px rgba(2, 6, 23, 0.5);
+  color: #0b1220;
+}
+
+.share-brand {
+  margin: 0 0 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #0f766e;
+}
+
+.share-card h1 {
+  margin: 0 0 8px;
+  font-size: 1.6rem;
+}
+
+.share-active {
+  color: #b91c1c;
+}
+
+.share-ended {
+  color: #334155;
+}
+
+.share-timer {
+  margin: 4px 0 8px;
+  font-size: 2.2rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.share-line,
+.share-coords {
+  margin: 6px 0;
+  font-size: 0.9rem;
+  color: #334155;
+}
+
+.share-map,
+.share-call {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  margin-top: 12px;
+  border-radius: 12px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.share-map {
+  background: #0f766e;
+  color: #ffffff;
+}
+
+.share-call {
+  background: #b91c1c;
+  color: #ffffff;
+}
+
+.share-legal {
+  margin: 18px 0 0;
+  font-size: 0.75rem;
+  color: #475569;
+}

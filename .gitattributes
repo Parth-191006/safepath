@@ -1,0 +1,5 @@
+# Keep the repository text-stable across Windows and every other machine.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.sqlite binary

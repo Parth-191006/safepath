@@ -1,0 +1,36 @@
+{
+  "name": "safepath",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "SafePath — safety-ranked navigation for women travelling alone.",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -p packages/scoring/tsconfig.json --noEmit && tsc -p apps/api/tsconfig.json --noEmit && tsc -p apps/web/tsconfig.json --noEmit",
+    "demo": "tsx packages/scoring/examples/compare.ts",
+    "dev:api": "tsx watch apps/api/src/index.ts",
+    "dev:web": "npm run dev -w @safepath/web",
+    "build:web": "npm run build -w @safepath/web",
+    "start:api": "tsx apps/api/src/index.ts",
+    "migrate": "tsx apps/api/src/db/migrateCli.ts",
+    "ingest": "tsx apps/api/src/ingest/run.ts",
+    "ingest:incidents": "tsx apps/api/src/ingest/incidentsRun.ts",
+    "twilio:test": "tsx scripts/twilioTest.ts",
+    "pilot:check": "tsx scripts/pilotCheck.ts",
+    "release:check": "npm run typecheck && npm test && npm run build:web && npm run pilot:check"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0"
+  }
+}

@@ -1,0 +1,19 @@
+node_modules/
+dist/
+build/
+coverage/
+
+# Secrets — never commit these
+.env
+.env.*
+!.env.example
+
+# Local data caches (OSM extracts, ingested city dumps)
+data/cache/
+*.sqlite
+*.sqlite-journal
+
+.DS_Store
+Thumbs.db
+*.log
+.tmp/

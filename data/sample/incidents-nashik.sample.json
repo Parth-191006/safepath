@@ -1,0 +1,116 @@
+{
+  "city": "nashik",
+  "provenance": "SAMPLE DATA ONLY — synthetic incident points shaped after Nashik neighbourhoods, created for development, tests and demos. NOT real crime data, not a neighbourhood risk ranking. Replace with NCRB / police / verified news-derived records through this same importer.",
+  "points": [
+    {
+      "id": "sample-inc-001",
+      "kind": "harassment",
+      "severity": 0.7,
+      "lat": 19.9975,
+      "lon": 73.7898,
+      "occurredAt": "2026-10-28T20:15:00Z",
+      "source": "sample",
+      "verified": false,
+      "note": "SAMPLE — eve-teasing reported near a bus stop after dark."
+    },
+    {
+      "id": "sample-inc-002",
+      "kind": "poor_lighting",
+      "severity": 0.3,
+      "lat": 20.0063,
+      "lon": 73.7782,
+      "occurredAt": "2026-09-14T19:40:00Z",
+      "source": "sample",
+      "verified": false,
+      "note": "SAMPLE — stretch of street lamps out for weeks."
+    },
+    {
+      "id": "sample-inc-003",
+      "kind": "stalking",
+      "severity": 0.8,
+      "lat": 19.9902,
+      "lon": 73.7916,
+      "occurredAt": "2026-10-02T22:05:00Z",
+      "source": "sample",
+      "verified": false,
+      "note": "SAMPLE — someone followed on a two-wheeler on a quiet lane."
+    },
+    {
+      "id": "sample-inc-004",
+      "kind": "theft",
+      "severity": 0.4,
+      "lat": 19.9953,
+      "lon": 73.7841,
+      "occurredAt": "2026-08-21T18:30:00Z",
+      "source": "sample",
+      "verified": false,
+      "note": "SAMPLE — chain snatching near a market entrance."
+    },
+    {
+      "id": "sample-inc-005",
+      "kind": "isolated_stretch",
+      "severity": 0.6,
+      "lat": 20.0105,
+      "lon": 73.7896,
+      "occurredAt": "2026-07-30T21:20:00Z",
+      "source": "sample",
+      "verified": false,
+      "note": "SAMPLE — long unlit stretch beside a construction site."
+    },
+    {
+      "id": "sample-inc-006",
+      "kind": "harassment",
+      "severity": 0.5,
+      "lat": 19.9925,
+      "lon": 73.7745,
+      "occurredAt": "2026-06-11T19:10:00Z",
+      "source": "sample",
+      "verified": false,
+      "note": "SAMPLE — catcalling reported outside a closed market."
+    },
+    {
+      "id": "sample-inc-007",
+      "kind": "theft",
+      "severity": 0.3,
+      "lat": 20.0021,
+      "lon": 73.7952,
+      "occurredAt": "2026-05-04T17:45:00Z",
+      "source": "sample",
+      "verified": false,
+      "note": "SAMPLE — phone snatched from a pedestrian."
+    },
+    {
+      "id": "sample-inc-008",
+      "kind": "poor_lighting",
+      "severity": 0.2,
+      "lat": 19.9847,
+      "lon": 73.7801,
+      "occurredAt": "2026-03-22T20:00:00Z",
+      "source": "sample",
+      "verified": false,
+      "note": "SAMPLE — dark underpass, lamps not working."
+    },
+    {
+      "id": "sample-inc-009",
+      "kind": "stalking",
+      "severity": 0.7,
+      "lat": 19.9968,
+      "lon": 73.8062,
+      "occurredAt": "2026-02-15T23:10:00Z",
+      "source": "sample",
+      "verified": false,
+      "note": "SAMPLE — followed from the station exit."
+    },
+    {
+      "id": "sample-inc-010",
+      "kind": "drunken_gathering",
+      "severity": 0.4,
+      "lat": 19.9889,
+      "lon": 73.7699,
+      "occurredAt": "2026-01-09T22:40:00Z",
+      "source": "sample",
+      "verified": false,
+      "note": "SAMPLE — group loitering at a closed shopfront."
+    }
+  ]
+}
