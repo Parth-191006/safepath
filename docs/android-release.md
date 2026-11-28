@@ -15,8 +15,10 @@ which means:
 
 **Download it from GitHub:** `https://github.com/Parth-191006/safepath/releases/latest` — the APK is attached to the
 release, not committed to the repository (`*.apk` is gitignored on purpose; a 4.6 MB binary on every rebuild
-would bloat the history). The repository is private, so open that link signed in to GitHub, then tap the asset
-and allow "install unknown apps" for the browser.
+would bloat the history). The repository is public, so the link works without signing in: open it on the phone,
+tap `SafePath-0.1.0-debug.apk`, and allow "install unknown apps" for the browser. Direct file link:
+`https://github.com/Parth-191006/safepath/releases/download/v0.1.0-debug/SafePath-0.1.0-debug.apk`
+(SHA-256 `763addcc042cb4feb4f229a0472f31b2457c3895fd83240a6b6738e060565e04`).
 
 Install it over USB (Developer options → USB debugging on):
 
