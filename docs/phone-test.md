@@ -7,8 +7,24 @@ Use this with the checklist in `pilot-checklist.md` §4–§5. Two people, two p
 Swap roles for the second pass — the app must work for both, and a woman testing with a man is not the same
 test as two women testing together.
 
-**Before you start.** Both phones: SafePath open, notifications enabled, `npm run pilot:check` green on the
-server, and a note-taking sheet with the time. Do not use real location data of anyone who has not agreed.
+**Server side, before you start.** The sender's phone reaches the API over your home Wi-Fi, so:
+
+1. `SMS_ENABLED=true` and all three `TWILIO_*` values in `.env` (a trial account can only text numbers you have
+   verified in the Twilio console). Restart the API; the boot log must say `SOS: sms alerts enabled`, not
+   `no alert channel configured`.
+2. `npm run twilio:test -- --to=+91XXXXXXXXXX` delivers a test SMS to the contact's phone. Do this first — if it
+   fails, nothing later can pass, and a real SOS would report `delivered:false`.
+3. `SAFEPATH_PUBLIC_URL` is the origin the **contact** can open, not `localhost`: use
+   `http://<this-machine-lan-ip>:5173` while the web app is served on the LAN, or the public HTTPS origin.
+   Otherwise the share link in the SMS is dead on their phone.
+4. The web app is running on the LAN (`npx vite --host <lan-ip> --port 5173` in `apps/web`) so `/share/<token>`
+   resolves from the contact's browser. Push and geolocation in that browser need HTTPS; over plain HTTP the
+   contact gets the SMS and the share page only.
+5. `npm run pilot:check` is green against the same API (`SAFEPATH_API_URL=http://<lan-ip>:4000`).
+
+**Before you start.** Both phones: SafePath open, notifications enabled, location allowed (the app asks the
+first time it needs a position), and a note-taking sheet with the time. Do not use real location data of anyone
+who has not agreed.
 
 | # | Who | Do | Pass looks like | Record |
 |---|-----|----|-----------------|--------|

@@ -18,7 +18,9 @@ release, not committed to the repository (`*.apk` is gitignored on purpose; a 4.
 would bloat the history). The repository is public, so the link works without signing in: open it on the phone,
 tap `SafePath-0.1.0-debug.apk`, and allow "install unknown apps" for the browser. Direct file link:
 `https://github.com/Parth-191006/safepath/releases/download/v0.1.0-debug/SafePath-0.1.0-debug.apk`
-(SHA-256 `763addcc042cb4feb4f229a0472f31b2457c3895fd83240a6b6738e060565e04`).
+(SHA-256 `862d9cc8200713994608b81c5f8783b4eeab59be74909411364f989e50501502`). The build declares
+`ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION`; without them Android refuses the WebView's location and
+an SOS goes out saying no location was available.
 
 Install it over USB (Developer options → USB debugging on):
 
