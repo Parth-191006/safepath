@@ -11,18 +11,84 @@ Pilot city: **Nashik, Maharashtra** (change the preset in `apps/api/src/city.ts`
 > safety. Scores are per street segment, never per neighbourhood, and are only comparable **between routes
 > at the same time of day** — see [docs/scoring.md](docs/scoring.md).
 
+## How it works
+
+One request, end to end: a start and a destination go in, three scored routes come out, and every number
+carries the reason it was chosen and how much data stood behind it.
+
+```
+OSM via Overpass ──ingest──▶ segments + safe spots ─┐
+incident JSON    ──import──▶ incidents             ─┼──▶ SQLite  data/safepath.sqlite
+                                                    │
+origin + destination ──▶ router ──▶ candidate ways ─┘
+                            │  (ORS with a key, otherwise local Dijkstra)
+                            ▼
+              scoring engine  packages/scoring
+              per-segment factors × weights for the time of day
+                            │
+                            ▼
+     Safest / Balanced / Fastest + score, extra minutes, confidence, reason
+                            │
+                            ▼
+          React + MapLibre UI: three coloured lines and three cards
+```
+
+**1. Ingest (offline, cached).** `npm run ingest` runs one Overpass query for the city bbox, splits each road
+way into ~75 m segments, and derives the features the engine scores: `lit` tags and street lamps, open-POI
+density, transit stops, distance to a main road, dead-end detection by OSM node id, and distance to the
+nearest safe spot (police, hospital, pharmacy, fuel, 24×7 shop). The response is cached for 30 days and the
+city's rows are replaced atomically. Where a signal is too sparse to be credible — POIs in Nashik are 0.21 per
+road-km — it is stored as **unknown, not zero**, which lowers confidence instead of silently punishing 91% of
+streets.
+
+**2. Route (per request).** The router returns candidate walks: `openrouteservice` when `ORS_API_KEY` is set,
+otherwise Dijkstra over the ingested graph at 1.25 m/s, with alternatives produced by making already-used
+streets expensive. The response always states which router ran. Nodes within 15 m are merged and the
+origin/destination snap to the nearest *connected* pair, because mapped ways often cross without sharing a
+node; when the snap moves your walk by more than 75 m the response says so in `notes`.
+
+**3. Score (pure functions).** `packages/scoring` has no I/O: segments in, factors and a 0–100 score out, with
+weights that change by time of day (lighting and open shops matter more at 23:30 than at noon). A route's
+ranking uses `effectiveScore`, which includes a detour penalty, so a very safe route that doubles your walk
+does not win by default. Missing data moves a feature to neutral and drops `confidence`; it never counts as
+unsafe. The three labels are a rule, not a guess: a route that is both safest and fastest is called
+`alternative`, never "fastest", because a slower route must not be mislabelled.
+
+**4. Explain.** Every route returns `score`, `effectiveScore`, `extraMinutes`, `confidence` + `level`, a
+plain-language `reason` (*"+6 min, 100% of the road is lit, 14 open shops nearby"*), `warnings`, `drivers`
+(which factors moved the number), the GeoJSON `geometry`, per-segment factors and the city-wide `disclaimer`.
+The UI shows what drove the score and states missing data as missing.
+
+**5. Time is the city's, not the browser's.** The `Now` / `Evening` / `Late night` chips pin a wall-clock time
+in the city's zone, so a phone in another timezone still sees evening scores for an evening walk.
+
+### The SOS path
+
+```
+tap SOS ─▶ POST /api/sos ─▶ per-device rate limit ─▶ an SOS already active? → 409, nothing resent
+                               ├─▶ SMS to every trusted contact (Twilio), with the location and a share link
+                               ├─▶ Web Push to contacts who linked their own account and accepted
+                               └─▶ /share/<token>  bearer link, alive only while the SOS is active
+           response.delivered = true only if a provider actually accepted a message
+           cancel or expiry ─▶ last_lat / last_lon set to NULL
+```
+
+Delivery is never faked. With no SMS channel the API still records the session, answers `delivered: false`
+with the reason, and the app says *“No alert reached anyone”* next to a `tel:112` button. Trusted contacts are
+numbers held per account or per device; a contact who also uses SafePath is linked only after they accept an
+invitation, and the sender is never told whether the number has an account.
+
 ## Status
 
-| Phase | State |
+| Area | State |
 | --- | --- |
-| 1 · Step 1 — monorepo + scoring engine | ✅ done |
-| 1 · Step 2 — API, data model, Nashik ingestion | ✅ done (this step) |
-| 1 · Step 3 — 3-route API (`POST /api/routes`) | ✅ done (this step) |
-| 1 · Step 4 — map UI + route cards (`apps/web`) | ✅ done (this step) |
-| 1 · Step 5 — SOS + trusted contacts | ✅ done (this step) |
-| 1 · Step 6 — accounts + live SOS share links | ✅ done (this step) |
-| Next — pilot checklist review (`docs/pilot-checklist.md`) | ready for review |
-| 2, 3 | not started — will ask before starting |
+| Scoring engine, ingestion, routing, map UI | working; 42,135 Nashik segments, 292 safe spots |
+| SOS + trusted contacts + share links | working; delivery depends on a configured SMS/push channel |
+| Accounts (phone or email + one-time code) | working; SMS delivery needs Twilio, dev mode echoes the code |
+| Android APK (Capacitor shell) | builds and installs; see [Releases](#releases-and-the-android-app) |
+| Real-phone run | **not done yet** — `docs/phone-test.md` is the run sheet |
+| Hosted HTTPS origin | works through an [HTTPS tunnel](#host-it-over-https-and-check-it); a permanent host is not set up |
+| Phases 2–3 (crowdsourced reports, offline routing) | not started |
 
 ## Requirements
 
@@ -34,7 +100,7 @@ Pilot city: **Nashik, Maharashtra** (change the preset in `apps/api/src/city.ts`
 
 ```bash
 npm install
-npm test          # 91 unit/integration tests
+npm test          # unit + integration tests across the workspaces
 npm run typecheck # strict TypeScript, both workspaces
 npm run demo      # scoring demo: day vs evening vs night (SAMPLE routes)
 ```
@@ -293,16 +359,63 @@ the green "sent" count. iOS only allows Web Push for a site added to the Home Sc
 works directly. If nothing arrives: check the OS-level permission for the browser, Do Not Disturb, battery
 saving, and that `push_subscriptions` has a row for that account.
 
+## Host it over HTTPS and check it
+
+The API is a Node process with a SQLite file, so it cannot run on static hosting; the quickest honest way to
+put the whole thing on an HTTPS origin is to serve the production build on one port and tunnel it.
+
+```bash
+npm run build:web                       # same-origin build: leave VITE_API_BASE empty
+cd apps/web && npx vite preview --host 127.0.0.1 --port 4173
+# in another terminal
+cloudflared tunnel --url http://127.0.0.1:4173     # prints https://<random>.trycloudflare.com
+```
+
+`vite preview` serves `dist` and proxies `/api` to the API, so the tunnel is one origin: no CORS, no API base
+URL. Put the printed origin in `.env` as `SAFEPATH_PUBLIC_URL`, restart the API, and share links, push and
+Twilio callbacks all point somewhere a phone can actually reach. `preview.allowedHosts` is enabled in
+`vite.config.ts` for exactly this — Vite otherwise answers 403 to an unknown Host header.
+
+That origin is a **secure context**, which is what unlocks the browser-only features: service-worker push,
+geolocation and installability all work over it and none of them do over plain `http://<lan-ip>`.
+
+Check it, in order:
+
+```bash
+curl -s https://<random>.trycloudflare.com/api/health          # 200 + segment counts
+curl -s -o /dev/null -w '%{http_code}\n' https://<random>.trycloudflare.com/share/abc   # 200 (the SPA route)
+SAFEPATH_API_URL=https://<random>.trycloudflare.com npm run pilot:check                  # 11 pass, 2 skip
+```
+
+Then open the URL on a phone: sign in, run a route, send an SOS. A quick tunnel is temporary — its hostname
+changes every restart, so it is for checking, not for a pilot. For a permanent origin, run the API on a host
+with a persistent disk (Fly, Render, a VPS) and put the static build behind the same domain, then rebuild the
+APK with `npm run android:apk -- https://api.example.com`.
+
 ## Releases and the Android app
 
 ```bash
 npm run release:check   # typecheck + tests + web build + live pilot check; needs the API running
 ```
 
-The app is a PWA and installs from any browser over HTTPS. A store APK needs hosting before it can be built
-meaningfully — both halves must be public — and the wrapper decides whether push survives: a TWA runs the
-PWA in real Chrome and keeps Web Push, while a Capacitor build puts it in an Android WebView, which has no
-Push API. `docs/android-release.md` has both paths, the asset-links requirement, signing and the release gates.
+The app is a PWA and installs from any browser over HTTPS. The Android build is a **Capacitor shell** around
+the same UI:
+
+```bash
+npm run android:apk -- http://<this-machine-lan-ip>:4000    # or an https:// origin
+npm run android:apk -- https://api.example.com
+```
+
+That one command builds the web bundle with the API origin compiled in, fails if the origin is missing or did
+not reach the bundle, copies it into the Android project, runs Gradle and writes
+`SafePath-<version>-debug.apk` to the repository root. The JDK and SDK are picked up from `JAVA_HOME` /
+`ANDROID_HOME`, falling back to the paths `docs/android-release.md` records.
+
+The debug APK is attached to the GitHub release, not committed (`*.apk` is gitignored):
+`https://github.com/Parth-191006/safepath/releases/latest`. The wrapper decides whether push survives — a TWA
+runs the PWA in real Chrome and keeps Web Push, while a Capacitor build runs an Android WebView, which has no
+Push API, so in that APK SOS reaches contacts by SMS and share link only. `docs/android-release.md` has both
+wrapper paths, the asset-links requirement, signing and the release gates.
 
 ## Docs
 
@@ -502,7 +615,10 @@ docs/               scoring model notes
 apps/web/           React + Vite + MapLibre PWA: map, search, route cards, time-of-day chips
 data/               SQLite db (gitignored), Overpass cache (gitignored), SAMPLE incidents
 docs/scoring.md     weights, rationale, tuning
+scripts/            androidApk.mjs (one-command APK build), pilotCheck, twilioTest, db-migrate
+apps/web/android/   generated Capacitor project; not tracked except its config and manifest
 ```
 
-Next step's first move: the SOS path — a one-tap button that posts a location to `POST /api/sos`, writes an
-`sos_sessions` row, and notifies trusted contacts through a provider that fails loudly when it cannot deliver.
+Where the gaps are, and what to do next, is in [Known approximations](#known-approximations-in-this-step) and
+[`docs/pilot-checklist.md`](docs/pilot-checklist.md). The shortest path to something real is a permanent HTTPS
+origin, then the two-person run in `docs/phone-test.md`.

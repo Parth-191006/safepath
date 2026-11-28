@@ -20,6 +20,21 @@ export default defineConfig({
       },
     },
   },
+  // `vite preview` serves the production build; giving it the same proxy means the
+  // built app can be hosted as a single origin (and behind an HTTPS tunnel) without
+  // rebuilding with VITE_API_BASE.
+  preview: {
+    port: 4173,
+    // `vite preview` refuses unrecognised Host headers, which breaks serving it
+    // through a tunnel (cloudflared, ngrok) whose hostname is not localhost.
+    allowedHosts: true,
+    proxy: {
+      '/api': {
+        target: process.env.VITE_API_PROXY ?? 'http://localhost:4000',
+        changeOrigin: true,
+      },
+    },
+  },
   build: {
     outDir: 'dist',
     sourcemap: false,
