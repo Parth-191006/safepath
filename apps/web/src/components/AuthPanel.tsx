@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ContactAlerts } from './ContactAlerts';
+import { setDisplayName } from '../contactsClient';
 import {
   AuthError,
   getAuthToken,
@@ -10,23 +11,30 @@ import {
   type RequestCodeResult,
 } from '../authClient';
 
+type Mode = 'create' | 'signin';
+
 interface AuthPanelProps {
   open: boolean;
   onClose: () => void;
   signedIn: boolean;
   identifier: string | null;
-  onChange: (state: { signedIn: boolean; identifier: string | null }) => void;
+  displayName: string | null;
+  onChange: (state: { signedIn: boolean; identifier: string | null; displayName: string | null }) => void;
 }
 
 /**
- * Sign-in with a one-time code.
+ * Registration and sign-in with a one-time code.
  *
- * The flow is honest about delivery: in development the server echoes the code and
- * the panel shows it in a clearly marked dev note; in production the code only
- * arrives by SMS, and a server that cannot send one reports that instead of hanging.
+ * There is no password to invent or forget: an account is created the first time a
+ * phone number or email is verified, and "Create account" additionally asks for the
+ * name trusted contacts will see. Delivery is honest — in development the server
+ * echoes the code and the panel shows it; when no channel is configured the panel
+ * says so instead of hanging.
  */
-export function AuthPanel({ open, onClose, signedIn, identifier, onChange }: AuthPanelProps) {
+export function AuthPanel({ open, onClose, signedIn, identifier, displayName, onChange }: AuthPanelProps) {
+  const [mode, setMode] = useState<Mode>('create');
   const [identifierInput, setIdentifierInput] = useState('');
+  const [nameInput, setNameInput] = useState('');
   const [code, setCode] = useState('');
   const [pending, setPending] = useState<RequestCodeResult | null>(null);
   const [busy, setBusy] = useState(false);
@@ -44,7 +52,7 @@ export function AuthPanel({ open, onClose, signedIn, identifier, onChange }: Aut
 
     if (getAuthToken()) {
       me()
-        .then((result) => onChange({ signedIn: result.signedIn, identifier: result.user.identifier }))
+        .then((result) => onChange({ signedIn: result.signedIn, identifier: result.user.identifier, displayName: null }))
         .catch(() => undefined);
     }
   }, [open, onChange]);
@@ -59,6 +67,14 @@ export function AuthPanel({ open, onClose, signedIn, identifier, onChange }: Aut
   }, [open, busy, onClose]);
 
   if (!open) return null;
+
+  const resetFlow = (next: Mode) => {
+    setMode(next);
+    setPending(null);
+    setCode('');
+    setError(null);
+    setNotice(null);
+  };
 
   const submitIdentifier = async (event: FormEvent) => {
     event.preventDefault();
@@ -86,11 +102,23 @@ export function AuthPanel({ open, onClose, signedIn, identifier, onChange }: Aut
     setError(null);
     try {
       const result = await verifyCode(identifierInput.trim(), code.trim());
-      onChange({ signedIn: true, identifier: result.user.identifier });
+      const trimmedName = nameInput.trim();
+
+      // The name is what an invited contact sees; saving it here means registration
+      // finishes in one pass rather than sending people to a second screen.
+      if (mode === 'create' && trimmedName.length > 0) {
+        try {
+          await setDisplayName(trimmedName);
+        } catch {
+          // Not fatal: the account exists and the name can be set later.
+        }
+      }
+
+      onChange({ signedIn: true, identifier: result.user.identifier, displayName: trimmedName || null });
       setNotice(
         result.adoptedContacts > 0
-          ? `Signed in. ${result.adoptedContacts} trusted ${result.adoptedContacts === 1 ? 'contact was' : 'contacts were'} moved to your account.`
-          : 'Signed in.',
+          ? `Account ready. ${result.adoptedContacts} trusted ${result.adoptedContacts === 1 ? 'contact was' : 'contacts were'} moved to your account.`
+          : 'Account ready.',
       );
       setPending(null);
       setCode('');
@@ -106,7 +134,7 @@ export function AuthPanel({ open, onClose, signedIn, identifier, onChange }: Aut
     setError(null);
     try {
       await signOut();
-      onChange({ signedIn: false, identifier: null });
+      onChange({ signedIn: false, identifier: null, displayName: null });
       setNotice('Signed out. This device keeps its own contacts and SOS history.');
     } catch {
       setError('Could not sign out. Try again.');
@@ -114,6 +142,8 @@ export function AuthPanel({ open, onClose, signedIn, identifier, onChange }: Aut
       setBusy(false);
     }
   };
+
+  const label = displayName?.trim() || identifier;
 
   return (
     <div className="sos-backdrop" role="presentation" onMouseDown={() => (busy ? undefined : onClose())}>
@@ -125,35 +155,65 @@ export function AuthPanel({ open, onClose, signedIn, identifier, onChange }: Aut
         onMouseDown={(event) => event.stopPropagation()}
       >
         <div className="sos-head">
-          <h2 id="auth-title">{signedIn ? 'Your account' : 'Sign in'}</h2>
-          <button ref={closeRef} type="button" className="sos-close" onClick={onClose} aria-label="Close sign-in panel">
+          <h2 id="auth-title">{signedIn ? 'Your account' : mode === 'create' ? 'Create account' : 'Sign in'}</h2>
+          <button ref={closeRef} type="button" className="sos-close" onClick={onClose} aria-label="Close account panel">
             ✕
           </button>
         </div>
 
         {signedIn ? (
           <>
-            <p className="sos-intro">Signed in as {identifier ?? 'this account'}.</p>
-            <p className="sos-help">
-              Your trusted contacts and SOS sessions follow this account to any device. Signing out leaves this
-              device with its own contacts.
-            </p>
+            <div className="account-summary">
+              <span className="account-avatar" aria-hidden="true">
+                {(label ?? 'S').slice(0, 1).toUpperCase()}
+              </span>
+              <div>
+                <strong>{label ?? 'Signed in'}</strong>
+                <span className="contact-phone">Trusted contacts follow this account to any device.</span>
+              </div>
+            </div>
             {error && (
               <p className="sos-error" role="alert">
                 {error}
               </p>
             )}
-            {notice && <p className="sos-help" role="status">{notice}</p>}
+            {notice && (
+              <p className="sos-help" role="status">
+                {notice}
+              </p>
+            )}
             <ContactAlerts />
-            <button type="button" className="contact-add" onClick={() => void doSignOut()} disabled={busy}>
+            <button type="button" className="contact-remove account-signout" onClick={() => void doSignOut()} disabled={busy}>
               {busy ? 'Signing out…' : 'Sign out'}
             </button>
           </>
         ) : (
           <>
+            <div className="auth-tabs" role="tablist" aria-label="Account action">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'create'}
+                className={`auth-tab${mode === 'create' ? ' active' : ''}`}
+                onClick={() => resetFlow('create')}
+              >
+                Create account
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'signin'}
+                className={`auth-tab${mode === 'signin' ? ' active' : ''}`}
+                onClick={() => resetFlow('signin')}
+              >
+                Sign in
+              </button>
+            </div>
+
             <p className="sos-intro">
-              Sign in with a phone number or email so your trusted contacts survive clearing your browser and work
-              on another phone. SafePath sends a six-digit code — there is no password to remember.
+              {mode === 'create'
+                ? 'Start with the name your trusted contacts will recognise, then your phone number or email. SafePath sends a six-digit code — no password.'
+                : 'Enter the phone number or email you registered with. SafePath sends a six-digit code — no password.'}
             </p>
 
             {error && (
@@ -163,6 +223,19 @@ export function AuthPanel({ open, onClose, signedIn, identifier, onChange }: Aut
             )}
 
             <form className="contact-form" onSubmit={(event) => void submitIdentifier(event)}>
+              {mode === 'create' && (
+                <>
+                  <label htmlFor="auth-name">Your name</label>
+                  <input
+                    id="auth-name"
+                    value={nameInput}
+                    onChange={(event) => setNameInput(event.target.value)}
+                    placeholder="Asha R."
+                    autoComplete="name"
+                    maxLength={60}
+                  />
+                </>
+              )}
               <label htmlFor="auth-identifier">Phone or email</label>
               <input
                 id="auth-identifier"
@@ -173,8 +246,12 @@ export function AuthPanel({ open, onClose, signedIn, identifier, onChange }: Aut
                 inputMode="email"
                 required
               />
-              <button type="submit" className="contact-add" disabled={busy || identifierInput.trim().length < 3}>
-                {busy && !pending ? 'Sending…' : 'Send code'}
+              <button
+                type="submit"
+                className="contact-add"
+                disabled={busy || identifierInput.trim().length < 3}
+              >
+                {busy && !pending ? 'Sending code…' : pending ? 'Send a new code' : 'Send code'}
               </button>
             </form>
 
@@ -191,7 +268,7 @@ export function AuthPanel({ open, onClose, signedIn, identifier, onChange }: Aut
                   required
                 />
                 <button type="submit" className="contact-add" disabled={busy || code.length !== 6}>
-                  {busy ? 'Checking…' : 'Verify'}
+                  {busy ? 'Checking…' : mode === 'create' ? 'Create my account' : 'Sign in'}
                 </button>
               </form>
             )}
@@ -202,9 +279,14 @@ export function AuthPanel({ open, onClose, signedIn, identifier, onChange }: Aut
                 production build.
               </p>
             )}
-            {notice && <p className="sos-help" role="status">{notice}</p>}
+            {notice && (
+              <p className="sos-help" role="status">
+                {notice}
+              </p>
+            )}
             <p className="sos-legal">
-              Sign-in is a pilot feature. Nothing is shared with your contacts until you tap SOS.
+              An account is only needed to keep trusted contacts across phones. Nothing is shared with your contacts
+              until you tap SOS.
             </p>
           </>
         )}

@@ -9,16 +9,19 @@ which means:
 - **SMS, the share link, accounts, routes and linked contacts all work.**
 - **Web Push does not.** The Android WebView has no Push API, so the in-app "notify my contacts" channel is
   dead in this build; the SMS channel and the share link still reach a contact. Only a PWA or a TWA keeps push.
-- **The API origin is baked in:** `http://192.168.0.101:4000`, this machine's Wi-Fi address. The phone must be
-  on the same Wi-Fi, and the API must be running (`npm run start:api`). On the phone the app shows an error
-  instead of silently pretending, if it cannot reach the API.
+- **The API origin is baked in:** `https://nuts-fitting-postage-widespread.trycloudflare.com`, the HTTPS tunnel
+  in front of `vite preview` + the API. The phone needs internet, not the same Wi-Fi, but the tunnel hostname is
+  temporary: when it changes, rebuild with `npm run android:apk -- <new-origin>`. If the server is unreachable
+  the app says so in a red banner at the top of the sheet instead of failing one request at a time.
+- **UI is themed**: light and dark, following the phone's setting, switchable from the header; the first launch
+  shows the four-step walkthrough.
 
 **Download it from GitHub:** `https://github.com/Parth-191006/safepath/releases/latest` — the APK is attached to the
 release, not committed to the repository (`*.apk` is gitignored on purpose; a 4.6 MB binary on every rebuild
 would bloat the history). The repository is public, so the link works without signing in: open it on the phone,
 tap `SafePath-0.1.0-debug.apk`, and allow "install unknown apps" for the browser. Direct file link:
 `https://github.com/Parth-191006/safepath/releases/download/v0.1.0-debug/SafePath-0.1.0-debug.apk`
-(SHA-256 `c73598eec7d115e86a660036644be28ac6ff1e96d0e87987a015b06ec8556723`). The build declares
+(SHA-256 `bd2fac3fbdce6b06080dce2d641c10b9c0112b074b384653fdb78465dcce110a`). The build declares
 `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION`; without them Android refuses the WebView's location and
 an SOS goes out saying no location was available.
 

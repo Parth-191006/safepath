@@ -169,6 +169,14 @@ base URL to configure). `apps/web` is React + Vite + MapLibre GL:
 
 - **Map**: Nashik centred, origin/destination markers, three colour-coded polylines (green = safest,
   amber = balanced, blue = fastest, grey = alternative). Tapping a card thickens that line.
+- **Themes**: light and dark, following the phone's appearance setting on first launch and switchable from the
+  header. The choice is remembered and the basemap swaps style with it, so dark mode is a genuinely dark map
+  rather than a dimmed light one.
+- **First run**: a four-step walkthrough explains what a score means, how to set a route, how to read the
+  options and what SOS does — and does not — do. It is skippable and reopenable from the `?` button.
+- **Sign in / create account**: a one-time code to a phone number or email, plus the display name a trusted
+  contact sees. There is no password to forget; outside production the server echoes the code in a panel that
+  says it is development delivery.
 - **Search**: type-ahead addresses via `GET /api/geocode` (see below), or “Use my location”, or tap the map —
   the first tap sets **From**, the next sets **To**.
 - **Time**: `Now` / `Evening` (19:30 IST) / `Late night` (23:30 IST). The chips pin a wall-clock time in the
@@ -179,9 +187,12 @@ base URL to configure). `apps/web` is React + Vite + MapLibre GL:
 - **PWA**: manifest + an app-shell service worker (production builds only). `/api` responses and map tiles are
   deliberately never cached — stale safety data is worse than none. Offline routing is Phase 3.
 
-**Map tiles** default to OpenStreetMap's raster tiles (`tile.openstreetmap.org`), which is fine for local work
-and a small pilot but not for production traffic — their tile policy forbids heavy use. Set `VITE_TILE_URL`
-to a provider you have an agreement with before any real launch, or switch the style to vector tiles.
+**Basemap** is OpenFreeMap vector tiles: no API key, sharp on a phone at any zoom, and two style documents so
+the theme switch changes the map itself. `VITE_MAP_STYLE_LIGHT` / `VITE_MAP_STYLE_DARK` point at another
+vector provider without touching code. OpenFreeMap is a free service built from OpenStreetMap data — a public
+pilot should still check its terms or self-host tiles. Attribution stays on the map (top-left, clear of the
+SOS button), and if a style fails to load the app says so under the map instead of showing a blank canvas that
+looks like empty streets.
 
 **Address search** is proxied through `GET /api/geocode?q=` for four reasons: one origin, no provider key in
 the browser, a 10-minute in-memory cache, and a per-IP limit of 30 searches/minute. The default provider is
@@ -504,7 +515,7 @@ Copy `.env.example` to `.env` (never commit it). Every variable has a working de
 | `OVERPASS_ENDPOINT` | public Overpass | OSM ingestion |
 | `OVERPASS_CACHE_TTL_DAYS` | `30` | Cache freshness |
 | `ORS_API_KEY` | empty | Routing (Step 3) — get a free key at openrouteservice.org |
-| `VITE_TILE_URL` | OSM raster tiles | Web basemap (use a provider with an agreement for traffic) |
+| `VITE_MAP_STYLE_LIGHT`, `VITE_MAP_STYLE_DARK` | OpenFreeMap `bright` / `dark` | Web basemap style documents (vector, no key) |
 | `PHOTON_ENDPOINT` | `https://photon.komoot.io/api` | Address-search provider behind `/api/geocode` |
 | `VITE_API_BASE` | empty (same origin) | Only when the web app is served from a different origin; baked into the Android build′s bundle |
 | `CORS_ALLOWED_ORIGINS` | empty (localhost origins already allowed) | Extra browser origins that may call the API, needed only for the Android WebView build |
@@ -563,9 +574,10 @@ show Low confidence rather than a confident number.
   server restart to be picked up.
 - The web bundle is ~1.3 MB (366 kB gzipped), almost all MapLibre. Acceptable on 4G, heavy on a low-end phone
   on 3G; lazy-loading the map screen or a lighter renderer is the fix if that matters for the pilot.
-- The UI has been reviewed at 390×844 and at 1280×900 (layout, tap targets, map controls, sheet scrolling);
-  it has not been tried on a physical phone or with an on-screen keyboard open. Only the pure formatting/time
-  helpers have automated tests; there are no component or end-to-end tests.
+- The UI was checked in headless Chrome at 400×860 and 420×880 in both themes: the first-run walkthrough, the
+  light and dark maps with route lines, the route cards and the account panel, with no console errors. It has
+  not been tried on a physical phone or with the on-screen keyboard open. Only the pure formatting/time helpers
+  have automated tests; there are no component or end-to-end tests.
 - Address search depends on a third-party geocoder being reachable; when it is down, typed search fails and
   the map-tap / “Use my location” paths still work.
 - SOS delivery is implemented against Twilio's documented API and tested with a fake transport, but it has
@@ -612,7 +624,8 @@ packages/scoring/   pure scoring engine (config, factors, segment/route scoring,
 apps/api/           Express API, SQLite schema + repositories, Overpass ingestion, incident importer,
                     routing (Post /api/routes) and the address-search proxy
 docs/               scoring model notes
-apps/web/           React + Vite + MapLibre PWA: map, search, route cards, time-of-day chips
+apps/web/           React + Vite + MapLibre PWA: themed map, first-run walkthrough, search,
+                    route cards, time-of-day chips, registration and SOS panels
 data/               SQLite db (gitignored), Overpass cache (gitignored), SAMPLE incidents
 docs/scoring.md     weights, rationale, tuning
 scripts/            androidApk.mjs (one-command APK build), pilotCheck, twilioTest, db-migrate

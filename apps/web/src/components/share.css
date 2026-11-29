@@ -4,31 +4,32 @@
   align-items: center;
   justify-content: center;
   padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
-  background: #0b1220;
+  background: radial-gradient(120% 90% at 20% 0%, #10314a 0%, #0b1220 55%, #070d17 100%);
 }
 
 .share-card {
   width: 100%;
   max-width: 460px;
-  padding: 24px 20px;
-  border-radius: 18px;
+  padding: 26px 22px;
+  border-radius: 22px;
   background: #ffffff;
-  box-shadow: 0 20px 50px rgba(2, 6, 23, 0.5);
+  box-shadow: 0 24px 60px rgba(2, 6, 23, 0.55);
   color: #0b1220;
 }
 
 .share-brand {
-  margin: 0 0 12px;
-  font-size: 0.8rem;
+  margin: 0 0 14px;
+  font-size: 0.78rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: #0f766e;
 }
 
 .share-card h1 {
   margin: 0 0 8px;
-  font-size: 1.6rem;
+  font-size: 1.65rem;
+  letter-spacing: -0.01em;
 }
 
 .share-active {
@@ -41,7 +42,7 @@
 
 .share-timer {
   margin: 4px 0 8px;
-  font-size: 2.2rem;
+  font-size: 2.3rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -50,6 +51,7 @@
 .share-coords {
   margin: 6px 0;
   font-size: 0.9rem;
+  line-height: 1.5;
   color: #334155;
 }
 
@@ -60,7 +62,7 @@
   justify-content: center;
   min-height: 52px;
   margin-top: 12px;
-  border-radius: 12px;
+  border-radius: 14px;
   font-weight: 700;
   text-decoration: none;
 }
@@ -78,5 +80,6 @@
 .share-legal {
   margin: 18px 0 0;
   font-size: 0.75rem;
+  line-height: 1.5;
   color: #475569;
 }
