@@ -83,3 +83,30 @@
   line-height: 1.5;
   color: #475569;
 }
+
+/* A contact opening this at night should not be hit with a white page. */
+@media (prefers-color-scheme: dark) {
+  .share-card {
+    background: #101a2b;
+    color: #eef3fb;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+  }
+
+  .share-brand {
+    color: #2dd4bf;
+  }
+
+  .share-ended,
+  .share-line,
+  .share-coords {
+    color: #a3b5cc;
+  }
+
+  .share-active {
+    color: #f87171;
+  }
+
+  .share-legal {
+    color: #7c90a9;
+  }
+}

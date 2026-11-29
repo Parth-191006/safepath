@@ -1,11 +1,16 @@
 /**
- * Minimal app-shell service worker.
+ * App-shell service worker.
  *
- * Caches the shell so the app opens on a poor connection. It never caches /api
- * responses and never caches map tiles — offline maps are Phase 3, and stale
- * safety data would be worse than no data.
+ * The shell is fetched **network-first**: a cache-first shell pins every installed
+ * copy to the build it first saw, so a new deploy (or a new APK bundle) would keep
+ * running old JavaScript. Offline, the cached shell is the fallback.
+ *
+ * It never caches /api responses and never caches map tiles — offline maps are
+ * Phase 3, and stale safety data would be worse than no data. Hashed assets under
+ * /assets/ are cache-first because their names change with their content.
  */
-const CACHE_NAME = 'safepath-shell-v1';
+const CACHE_NAME = 'safepath-shell-v2';
+const SHELL = ['/index.html', '/manifest.webmanifest', '/icon.svg', '/icon-192.png'];
 
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -16,9 +21,15 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
+      .then(() => caches.open(CACHE_NAME))
+      .then((cache) => cache.addAll(SHELL).catch(() => undefined))
       .then(() => self.clients.claim()),
   );
 });
+
+function isShellRequest(request, url) {
+  return request.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html';
+}
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
@@ -38,16 +49,33 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  if (isShellRequest(request, url)) {
+    event.respondWith(
+      (async () => {
+        try {
+          const fresh = await fetch(request);
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put('/index.html', fresh.clone()).catch(() => undefined);
+          return fresh;
+        } catch {
+          const cache = await caches.open(CACHE_NAME);
+          return (await cache.match('/index.html')) ?? (await cache.match(request)) ?? Response.error();
+        }
+      })(),
+    );
+    return;
+  }
+
   event.respondWith(
     caches.match(request).then((cached) => {
       if (cached) return cached;
-      return fetch(request)
-        .then((response) => {
+      return fetch(request).then((response) => {
+        if (response.ok) {
           const copy = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => undefined);
-          return response;
-        })
-        .catch(() => cached);
+        }
+        return response;
+      });
     }),
   );
 });

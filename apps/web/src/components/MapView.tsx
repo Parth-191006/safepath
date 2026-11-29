@@ -1,5 +1,4 @@
 import {
-  AttributionControl,
   GeoJSONSource,
   LngLatBounds,
   Map as MapLibreMap,
@@ -114,12 +113,6 @@ export function MapView({ origin, destination, routes, selectedRouteId, theme, o
       zoom: 13,
       attributionControl: false,
     });
-    // OSM's licence requires visible attribution. It sits top-left so the SOS button
-    // and the sheet never cover it on a phone.
-    map.addControl(
-      new AttributionControl({ compact: true, customAttribution: '© OpenStreetMap contributors' }),
-      'top-left',
-    );
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right');
 
     // Source and layers live inside the style, so they are (re)created on every
@@ -244,6 +237,18 @@ export function MapView({ origin, destination, routes, selectedRouteId, theme, o
   return (
     <>
       <div ref={containerRef} className="map" role="application" aria-label="Map of Nashik with route options" />
+      {/* OSM's licence requires visible attribution, so it is written here as one
+          compact line instead of MapLibre's multi-line control over the map. */}
+      <p className="map-credit">
+        ©{' '}
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+          OpenStreetMap
+        </a>{' '}
+        contributors ·{' '}
+        <a href="https://openfreemap.org" target="_blank" rel="noreferrer">
+          OpenFreeMap
+        </a>
+      </p>
       {basemapFailed && (
         <p className="map-fallback" role="status">
           The basemap could not load. Routes, scores and SOS still work.

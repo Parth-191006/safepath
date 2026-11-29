@@ -30,12 +30,3 @@ export function applyTheme(theme: Theme): void {
     // A blocked store only means the choice lasts this session.
   }
 }
-
-/** The explicit user choice, if any — used when the map needs to know the theme. */
-export function hasStoredTheme(): boolean {
-  try {
-    return window.localStorage.getItem(THEME_KEY) !== null;
-  } catch {
-    return false;
-  }
-}

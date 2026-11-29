@@ -102,7 +102,7 @@ export async function verifyCode(identifier: string, code: string): Promise<Veri
 
 export interface MeResult {
   signedIn: boolean;
-  user: { id: string; identifier: string | null };
+  user: { id: string; identifier: string | null; displayName: string | null };
 }
 
 export async function me(): Promise<MeResult> {

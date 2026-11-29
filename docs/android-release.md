@@ -14,14 +14,16 @@ which means:
   temporary: when it changes, rebuild with `npm run android:apk -- <new-origin>`. If the server is unreachable
   the app says so in a red banner at the top of the sheet instead of failing one request at a time.
 - **UI is themed**: light and dark, following the phone's setting, switchable from the header; the first launch
-  shows the four-step walkthrough.
+  shows the four-step walkthrough, and the header stays visible while the results scroll.
+- **Updates apply**: the app shell is fetched network-first, so a rebuilt APK or deploy is not masked by the old
+  copy in the service-worker cache.
 
 **Download it from GitHub:** `https://github.com/Parth-191006/safepath/releases/latest` — the APK is attached to the
 release, not committed to the repository (`*.apk` is gitignored on purpose; a 4.6 MB binary on every rebuild
 would bloat the history). The repository is public, so the link works without signing in: open it on the phone,
 tap `SafePath-0.1.0-debug.apk`, and allow "install unknown apps" for the browser. Direct file link:
 `https://github.com/Parth-191006/safepath/releases/download/v0.1.0-debug/SafePath-0.1.0-debug.apk`
-(SHA-256 `bd2fac3fbdce6b06080dce2d641c10b9c0112b074b384653fdb78465dcce110a`). The build declares
+(SHA-256 `2fb2baa62595300dfe3e9238abc2c8d95a21007448f1c116c1f6b53fb3bd0d65`). The build declares
 `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION`; without them Android refuses the WebView's location and
 an SOS goes out saying no location was available.
 

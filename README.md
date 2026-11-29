@@ -11,6 +11,40 @@ Pilot city: **Nashik, Maharashtra** (change the preset in `apps/api/src/city.ts`
 > safety. Scores are per street segment, never per neighbourhood, and are only comparable **between routes
 > at the same time of day** — see [docs/scoring.md](docs/scoring.md).
 
+**Jump to:** [Screens](#screens) · [Quick start](#quick-start) · [How it works](#how-it-works) ·
+[Status](#status) · [API](#route-search) · [SOS and contacts](#sos-and-trusted-contacts) ·
+[Accounts](#sign-in-and-shared-sos) · [HTTPS hosting](#host-it-over-https-and-check-it) ·
+[Android](#releases-and-the-android-app) · [Data coverage](#data-coverage-what-nashiks-osm-actually-contains) ·
+[Known limits](#known-approximations-in-this-step)
+
+## Screens
+
+| Screen | What it does |
+| --- | --- |
+| **Map** | Vector basemap in light or dark, origin and destination pins, up to three coloured route lines. Tap once to drop **From**, again for **To**; tap a card to bring its line forward. |
+| **Search sheet** | From/To type-ahead, “Use my location”, and `Now` / `Evening` / `Late night`. Two example pairs load a real Nashik route in one tap, so a first visit is never a blank screen. |
+| **Route cards** | Score out of 100 with a score bar, duration, extra minutes, confidence pill, plain-language reason, the “why” drivers line, warnings, and the always-visible disclaimer. |
+| **First-run walkthrough** | Four steps — what a score means, how to set a route, how to read the options, what SOS does and does not do. Skippable, reopenable from the `?` button. |
+| **Account** | Create account or sign in with a one-time code, the display name contacts see, invitations from people who added you, SOS alerts from them, the push switch, and sign out. |
+| **SOS** | One tap alerts trusted contacts, shows a running timer and per-contact delivery, a share link, “I am safe” to end it, and a 112 call button that works without any contact. |
+| **Share page** (`/share/<token>`) | What a trusted contact opens: active timer, last known position, map link and 112 — and nothing but “ended” once the SOS stops. |
+
+The theme follows the phone's appearance setting on first launch, switches from the header, and is remembered
+per device. The basemap changes with it instead of being a dimmed light map.
+
+## Quick start
+
+```bash
+npm install
+npm run migrate     # creates ./data/safepath.sqlite
+npm run dev:api     # terminal 1 → http://localhost:4000
+npm run dev:web     # terminal 2 → http://localhost:5173
+```
+
+Open <http://localhost:5173>. The walkthrough explains the app, and either example chip loads a Nashik route
+immediately. Routes need ingested city data: this repository's `data/` already holds 42,135 Nashik segments;
+a fresh clone runs `npm run ingest` first (below).
+
 ## How it works
 
 One request, end to end: a start and a destination go in, three scored routes come out, and every number
@@ -82,10 +116,11 @@ invitation, and the sender is never told whether the number has an account.
 
 | Area | State |
 | --- | --- |
-| Scoring engine, ingestion, routing, map UI | working; 42,135 Nashik segments, 292 safe spots |
+| Scoring engine, ingestion, routing | working; 42,135 Nashik segments, 292 safe spots, 221 tests |
+| Web UI: map, themes, walkthrough, route cards | working; checked in headless Chrome in both themes at phone sizes |
+| Accounts (create or sign in with a one-time code) | working; SMS delivery needs Twilio, dev mode echoes the code |
 | SOS + trusted contacts + share links | working; delivery depends on a configured SMS/push channel |
-| Accounts (phone or email + one-time code) | working; SMS delivery needs Twilio, dev mode echoes the code |
-| Android APK (Capacitor shell) | builds and installs; see [Releases](#releases-and-the-android-app) |
+| Android APK (Capacitor shell) | builds, installs, API origin baked in; see [Releases](#releases-and-the-android-app) |
 | Real-phone run | **not done yet** — `docs/phone-test.md` is the run sheet |
 | Hosted HTTPS origin | works through an [HTTPS tunnel](#host-it-over-https-and-check-it); a permanent host is not set up |
 | Phases 2–3 (crowdsourced reports, offline routing) | not started |
@@ -94,15 +129,15 @@ invitation, and the sender is never told whether the number has an account.
 
 - **Node.js ≥ 22.5** and npm. The API uses Node's built-in `node:sqlite`, so there is no native build step
   (`ExperimentalWarning` for `node:sqlite` on startup is expected).
-- No API keys are required for anything in this step.
+- No API keys are required. The basemap and address search need internet access, but neither needs a key.
 
-## Run it
+## Other commands
 
 ```bash
-npm install
-npm test          # unit + integration tests across the workspaces
-npm run typecheck # strict TypeScript, both workspaces
-npm run demo      # scoring demo: day vs evening vs night (SAMPLE routes)
+npm test            # 221 tests across the packages and apps
+npm run typecheck   # strict TypeScript, every workspace
+npm run demo        # scoring demo: day vs evening vs night (SAMPLE routes)
+npm run pilot:check # live checks against a running API (11 pass, 2 skip here)
 ```
 
 ### API
@@ -185,7 +220,8 @@ base URL to configure). `apps/web` is React + Vite + MapLibre GL:
   confidence, a plain-language reason, a “why” line that states missing data as *missing* rather than zero,
   the detour/low-segment warnings, and the always-visible disclaimer.
 - **PWA**: manifest + an app-shell service worker (production builds only). `/api` responses and map tiles are
-  deliberately never cached — stale safety data is worse than none. Offline routing is Phase 3.
+  deliberately never cached — stale safety data is worse than none. The shell itself is network-first, so a new
+  build is picked up on the next load, while content-hashed assets stay cache-first. Offline routing is Phase 3.
 
 **Basemap** is OpenFreeMap vector tiles: no API key, sharp on a phone at any zoom, and two style documents so
 the theme switch changes the map itself. `VITE_MAP_STYLE_LIGHT` / `VITE_MAP_STYLE_DARK` point at another
@@ -572,8 +608,8 @@ show Low confidence rather than a confident number.
   configured) re-bill ORS. Add a cache before any public pilot.
 - The routing graph is built at boot and held in memory (~5 s, 42k segments); a re-ingest mid-run needs a
   server restart to be picked up.
-- The web bundle is ~1.3 MB (366 kB gzipped), almost all MapLibre. Acceptable on 4G, heavy on a low-end phone
-  on 3G; lazy-loading the map screen or a lighter renderer is the fix if that matters for the pilot.
+- The web bundle is ~1.35 MB (378 kB gzipped), almost all MapLibre. Acceptable on 4G, heavy on a low-end
+  phone on 3G; lazy-loading the map screen or a lighter renderer is the fix if that matters for the pilot.
 - The UI was checked in headless Chrome at 400×860 and 420×880 in both themes: the first-run walkthrough, the
   light and dark maps with route lines, the route cards and the account panel, with no console errors. It has
   not been tried on a physical phone or with the on-screen keyboard open. Only the pure formatting/time helpers
@@ -623,11 +659,10 @@ show Low confidence rather than a confident number.
 packages/scoring/   pure scoring engine (config, factors, segment/route scoring, ranking, tests)
 apps/api/           Express API, SQLite schema + repositories, Overpass ingestion, incident importer,
                     routing (Post /api/routes) and the address-search proxy
-docs/               scoring model notes
 apps/web/           React + Vite + MapLibre PWA: themed map, first-run walkthrough, search,
                     route cards, time-of-day chips, registration and SOS panels
 data/               SQLite db (gitignored), Overpass cache (gitignored), SAMPLE incidents
-docs/scoring.md     weights, rationale, tuning
+docs/               scoring model, pilot checklist, phone-test run sheet, Android release notes
 scripts/            androidApk.mjs (one-command APK build), pilotCheck, twilioTest, db-migrate
 apps/web/android/   generated Capacitor project; not tracked except its config and manifest
 ```

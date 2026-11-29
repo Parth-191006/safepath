@@ -50,6 +50,7 @@ export default function App() {
   const [serverDown, setServerDown] = useState(false);
   const [account, setAccount] = useState<Account>({ signedIn: false, identifier: null, displayName: null });
   const resultsRef = useRef<HTMLDivElement | null>(null);
+  const sheetRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     applyTheme(theme);
@@ -60,7 +61,11 @@ export default function App() {
     if (!getAuthToken()) return;
     me()
       .then((result) =>
-        setAccount({ signedIn: result.signedIn, identifier: result.user.identifier, displayName: null }),
+        setAccount({
+          signedIn: result.signedIn,
+          identifier: result.user.identifier,
+          displayName: result.user.displayName,
+        }),
       )
       .catch((caught: unknown) => {
         if (caught instanceof AuthError && caught.status === 401) {
@@ -196,8 +201,15 @@ export default function App() {
         SOS
       </button>
 
-      <div className={`sheet${response ? ' has-results' : ''}`}>
-        <div className="sheet-grabber" aria-hidden="true" />
+      <div ref={sheetRef} className={`sheet${response ? ' has-results' : ''}`}>
+        <button
+          type="button"
+          className="sheet-grabber"
+          aria-label="Back to search"
+          onClick={() => sheetRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
+        >
+          <span aria-hidden="true" />
+        </button>
 
         <header className="app-head">
           <div className="brand">
@@ -209,7 +221,7 @@ export default function App() {
             </span>
             <div className="brand-text">
               <h1>SafePath</h1>
-              <p className="subtitle">Safer routes home · Nashik pilot</p>
+              <p className="subtitle">Safer routes · Nashik pilot</p>
             </div>
           </div>
 

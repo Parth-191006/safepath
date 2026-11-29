@@ -52,7 +52,13 @@ export function AuthPanel({ open, onClose, signedIn, identifier, displayName, on
 
     if (getAuthToken()) {
       me()
-        .then((result) => onChange({ signedIn: result.signedIn, identifier: result.user.identifier, displayName: null }))
+        .then((result) =>
+          onChange({
+            signedIn: result.signedIn,
+            identifier: result.user.identifier,
+            displayName: result.user.displayName,
+          }),
+        )
         .catch(() => undefined);
     }
   }, [open, onChange]);

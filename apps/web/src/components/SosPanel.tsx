@@ -419,6 +419,11 @@ export function SosPanel({ open, intent, onClose }: SosPanelProps) {
 
             {locationNote && <p className="sos-note">{locationNote}</p>}
 
+            {/* Someone in danger should not have to add a contact first to reach help. */}
+            <a className="sos-call secondary" href="tel:112">
+              Call 112 now
+            </a>
+
             <h3 className="sos-subhead">Trusted contacts</h3>
             {contacts && contacts.length > 0 && (
               <ul className="contact-list">
